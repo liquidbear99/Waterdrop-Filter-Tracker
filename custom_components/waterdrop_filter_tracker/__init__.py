@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
 import voluptuous as vol
@@ -12,6 +11,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_FILTER_PRESET,
@@ -55,7 +55,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         if not matching_entries:
             raise HomeAssistantError("No matching Waterdrop filter tracker found")
 
-        install_date = date.today().isoformat()
+        install_date = dt_util.now().date().isoformat()
         for entry in matching_entries:
             hass.config_entries.async_update_entry(
                 entry,

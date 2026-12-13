@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_DAILY_USAGE_GALLONS,
@@ -58,6 +58,10 @@ def _defaults_for_preset(
 ) -> dict[str, Any]:
     """Merge saved/default data with preset defaults."""
     merged_defaults = defaults.copy() if defaults else {}
+    if merged_defaults.get(CONF_FILTER_PRESET) == preset_key:
+        # Reopening options should preserve overrides for the current preset.
+        return merged_defaults
+
     preset = FILTER_PRESETS.get(preset_key)
     if preset is None:
         return merged_defaults
@@ -83,7 +87,9 @@ def _data_schema(
             ): selector.TextSelector(),
             vol.Required(
                 CONF_INSTALL_DATE,
-                default=defaults.get(CONF_INSTALL_DATE, date.today().isoformat()),
+                default=defaults.get(
+                    CONF_INSTALL_DATE, dt_util.now().date().isoformat()
+                ),
             ): selector.DateSelector(),
             vol.Required(
                 CONF_RATED_LIFE_DAYS,

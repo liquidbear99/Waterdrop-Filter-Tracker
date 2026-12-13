@@ -33,6 +33,7 @@ from .const import (
     DOMAIN,
     PRESET_CUSTOM,
 )
+from .lifetime import estimate_lifetime
 
 
 @dataclass(frozen=True)
@@ -56,9 +57,8 @@ class FilterMetrics:
     def from_entry(cls, entry: ConfigEntry) -> FilterMetrics:
         """Build metrics from a config entry."""
         data = {**entry.data, **entry.options}
-        installed_on = date.fromisoformat(
-            data.get(CONF_INSTALL_DATE, dt_util.now().date().isoformat())
-        )
+        today = dt_util.now().date()
+        installed_on = date.fromisoformat(data.get(CONF_INSTALL_DATE, today.isoformat()))
         rated_life_days = int(data.get(CONF_RATED_LIFE_DAYS, DEFAULT_RATED_LIFE_DAYS))
         rated_capacity_gallons = float(
             data.get(CONF_RATED_CAPACITY_GALLONS, DEFAULT_RATED_CAPACITY_GALLONS)
@@ -66,29 +66,14 @@ class FilterMetrics:
         daily_usage_gallons = float(
             data.get(CONF_DAILY_USAGE_GALLONS, DEFAULT_DAILY_USAGE_GALLONS)
         )
-        elapsed_days = max(0, (dt_util.now().date() - installed_on).days)
+        elapsed_days = max(0, (today - installed_on).days)
         estimated_used_gallons = min(
             rated_capacity_gallons,
             elapsed_days * daily_usage_gallons,
         )
         remaining_gallons = max(0.0, rated_capacity_gallons - estimated_used_gallons)
-        remaining_days_by_capacity = (
-            remaining_gallons / daily_usage_gallons if daily_usage_gallons > 0 else 0
-        )
-        remaining_days_by_time = rated_life_days - elapsed_days
-        remaining_days = max(
-            0,
-            int(min(remaining_days_by_time, remaining_days_by_capacity)),
-        )
-        remaining_life_percent = round(
-            max(0.0, min(100.0, (remaining_days / rated_life_days) * 100)),
-            1,
-        )
-        replacement_days = min(
-            rated_life_days,
-            int(rated_capacity_gallons / daily_usage_gallons)
-            if daily_usage_gallons > 0
-            else rated_life_days,
+        lifetime = estimate_lifetime(
+            rated_life_days, rated_capacity_gallons, daily_usage_gallons, elapsed_days
         )
 
         return cls(
@@ -100,10 +85,10 @@ class FilterMetrics:
             daily_usage_gallons=round(daily_usage_gallons, 1),
             elapsed_days=elapsed_days,
             estimated_used_gallons=round(estimated_used_gallons, 1),
-            remaining_days=remaining_days,
-            remaining_life_percent=remaining_life_percent,
+            remaining_days=lifetime.remaining_days,
+            remaining_life_percent=lifetime.remaining_percent,
             remaining_gallons=round(remaining_gallons, 1),
-            replacement_date=installed_on + timedelta(days=replacement_days),
+            replacement_date=installed_on + timedelta(days=lifetime.total_days),
         )
 
 

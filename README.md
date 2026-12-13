@@ -56,18 +56,25 @@ The integration creates sensors for:
 - Gallons remaining
 - Estimated replacement date
 
-The replacement estimate is calculated from the more conservative of time-based
-life and capacity-based life.
+The tracker uses the shorter of the rated lifespan and the number of full
+days the filter can supply at your estimated daily usage. Life remaining
+shows the percentage of that interval left. For example, an F2 rated for
+180 days and 550 gallons lasts an estimated 110 days at 5 gallons per day.
+Its gauge starts at 100% and reaches 50% after 55 days.
+
+Changing daily usage recalculates the estimate from the installation date.
+When editing the same preset, the form keeps your customized name and ratings.
 
 ## Release
 
-Current version: `v1.1.2`
+Current version: `v1.1.3`
 
 ## Reset Service
 
 The integration provides `waterdrop_filter_tracker.reset_filter` for dashboard
-buttons and automations. Pass either `filter_preset` or `entry_id`; the matching
-tracker installation date is reset to today.
+buttons and automations. Pass either `filter_preset` or `entry_id`; the installation date
+is reset to today in Home Assistant's time zone. A preset resets **all**
+trackers using that preset. Use `entry_id` to reset just one.
 
 Example:
 

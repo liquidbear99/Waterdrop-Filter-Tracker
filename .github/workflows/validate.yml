@@ -10,6 +10,15 @@ on:
 permissions: {}
 
 jobs:
+  lifetime-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test filter estimates
+        env:
+          PYTHONPATH: custom_components/waterdrop_filter_tracker
+        run: python3 -m unittest discover -s tests -v
+
   validate-hacs:
     runs-on: ubuntu-latest
     steps:
